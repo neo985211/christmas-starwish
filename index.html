@@ -41,6 +41,58 @@
     <button id="fullscreen" aria-label="全屏" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4H9 M15 4H20V9 M20 15V20H15 M9 20H4V15"/></svg>
     </button>
+    <audio id="soundtrack" src="music.mp3" loop preload="metadata"></audio>
+    <button type="button" id="music" aria-label="播放背景音乐" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path class="on" d="M15.6 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/>
+        <path class="off" d="M16 10l5 5m0-5-5 5"/>
+      </svg>
+    </button>
+    <style>
+      #music {top:max(3%,env(safe-area-inset-top));right:2.3%;width:clamp(44px,5.6vh,72px);height:clamp(44px,5.6vh,72px);
+        border:1px solid #ffe4ad55;border-radius:50%;background:#09091166}
+      #music svg {width:52%;display:block;margin:auto}
+      #music:hover,#music[aria-pressed=true] {border-color:#ffda90;background:#ffd58620}
+      #music[aria-pressed=false] .on,#music[aria-pressed=true] .off {display:none}
+    </style>
+    <script>
+      (() => {
+        const audio = document.getElementById('soundtrack');
+        const button = document.getElementById('music');
+        let enabled = true;
+        try { enabled = localStorage.getItem('starwish-music') !== 'off'; } catch {}
+        audio.volume = 0.6;
+
+        function sync() {
+          const playing = !audio.paused && !audio.error;
+          button.setAttribute('aria-pressed', String(playing));
+          button.setAttribute('aria-label', playing ? '关闭背景音乐' : '播放背景音乐');
+        }
+        async function play() {
+          if (!enabled || document.hidden || !audio.paused) return;
+          try {
+            if (audio.error) audio.load();
+            await audio.play();
+          } catch { sync(); }
+        }
+        for (const event of ['playing', 'pause', 'error']) audio.addEventListener(event, sync);
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          enabled = audio.paused || !!audio.error;
+          try { localStorage.setItem('starwish-music', enabled ? 'on' : 'off'); } catch {}
+          if (enabled) play();
+          else audio.pause();
+        });
+        // A real tap can start audio when the browser declines autoplay.
+        document.addEventListener('click', play);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) audio.pause();
+          else play();
+        });
+        play();
+      })();
+    </script>
   </main>
 </body>
 </html>
